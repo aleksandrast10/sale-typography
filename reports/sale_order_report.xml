@@ -1,0 +1,98 @@
+<odoo>
+    <!-- действие отчёта -->
+    <record id="action_report_sale_order_typography" model="ir.actions.report">
+        <field name="name">Заказ на печать</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_typography.report_sale_order_typography</field>
+        <field name="report_file">sale_typography.report_sale_order_typography</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- шаблон отчёта -->
+    <template id="report_sale_order_typography">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <div class="page">
+                        <h2>Заказ на печать № <span t-field="o.name"/></h2>
+
+                        <!-- информация о заказе -->
+                        <table class="table table-sm">
+                            <tr>
+                                <td style="width: 30%;"><strong>Клиент:</strong></td>
+                                <td><span t-field="o.partner_id"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Тип продукции:</strong></td>
+                                <td><span t-field="o.print_product"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Формат:</strong></td>
+                                <td><span t-field="o.print_format"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Общий тираж:</strong></td>
+                                <td><span t-field="o.total_print_run"/> экз.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Срок готовности:</strong></td>
+                                <td><span t-field="o.print_deadline"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Состояние производства:</strong></td>
+                                <td><span t-field="o.production_state"/></td>
+                            </tr>
+                            <tr t-if="o.is_late">
+                                <td><strong>Статус:</strong></td>
+                                <td style="color: red;"><strong>ПРОСРОЧЕН</strong></td>
+                            </tr>
+                        </table>
+
+                        <h4>Позиции заказа</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th class="text-end">Кол-во</th>
+                                    <th class="text-end">Тираж, экз.</th>
+                                    <th class="text-end">Цена</th>
+                                    <th class="text-end">Сумма</th>
+                                    <th class="text-end">Налог</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.order_line" t-as="line">
+                                    <tr>
+                                        <td><span t-field="line.product_id"/></td>
+                                        <td class="text-end"><span t-field="line.product_uom_qty"/></td>
+                                        <td class="text-end"><span t-field="line.print_run"/></td>
+                                        <td class="text-end"><span t-field="line.price_unit"/></td>
+                                        <td class="text-end"><span t-field="line.price_subtotal"/></td>
+                                        <td class="text-end"><span t-field="line.price_tax"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <!-- Итоги -->
+                            <tfoot>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Сумма без налога:</strong></td>
+                                    <td class="text-end"><span t-field="o.amount_untaxed"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Налог:</strong></td>
+                                    <td class="text-end"><span t-field="o.amount_tax"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Итого с налогом:</strong></td>
+                                    <td class="text-end"><strong><span t-field="o.amount_total"/></strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,136 @@
+<odoo>
+    <!-- наследование формы заказа -->
+    <record id="view_order_form_typography" model="ir.ui.view">
+        <field name="name">sale.order.form.typography</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_start_production" type="object" 
+                            string="В производство" class="btn-primary"
+                            invisible="production_state != 'not_started'"/>
+                    <button name="action_finish_production" type="object" 
+                            string="Завершить" class="btn-success"
+                            invisible="production_state != 'in_progress'"/>
+                    <field name="production_state" widget="statusbar" 
+                           statusbar_visible="not_started,in_progress,done"
+                           statusbar_colors='{"not_started":"gray","in_progress":"blue","done":"green"}'/>
+                </header>
+            </xpath>
+
+            <!-- поля типографии в шапке -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="print_product"/>
+                <field name="print_format"/>
+                <field name="total_print_run" readonly="1"/>
+                <field name="print_deadline"/>
+                <field name="is_late" invisible="not is_late" readonly="1"/>
+            </xpath>
+
+            <!-- тираж в строках заказа -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="after">
+                <field name="print_run"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- наследование списка -->
+    <record id="view_order_tree_typography" model="ir.ui.view">
+        <field name="name">sale.order.tree.typography</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">is_late</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_order']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="print_format"/>
+                <field name="total_print_run"/>
+                <field name="production_state"/>
+                <field name="print_deadline"/>
+                <field name="is_late" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- наследование поиска -->
+    <record id="view_sales_order_filter_typography" model="ir.ui.view">
+        <field name="name">sale.order.search.typography</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_sale_orders_filter']" position="after">
+                <filter name="filter_unfinished_confirmed"
+                        string="Незавершённые подтверждённые"
+                        domain="[('state', '=', 'sale'), ('production_state', '!=', 'done')]"/>
+                <filter name="filter_late"
+                        string="Просроченные"
+                        domain="[('is_late', '=', True)]"/>
+                <separator/>
+                <filter name="group_production"
+                        string="По состоянию производства"
+                        context="{'group_by': 'production_state'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- наследование канбана -->
+    <record id="view_order_kanban_typography" model="ir.ui.view">
+        <field name="name">sale.order.kanban.typography</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sale_order_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="is_late" invisible="1"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']" position="inside">
+                <div class="mt8" t-att-class="{'text-danger': record.is_late.raw_value}">
+                    <strong>Формат:</strong> <field name="print_format"/><br/>
+                    <strong>Общий тираж:</strong> <field name="total_print_run"/> экз.<br/>
+                    <strong>Статус:</strong> <field name="production_state"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- pivot представление для сводки тиражей -->
+    <record id="view_sale_order_pivot_typography" model="ir.ui.view">
+        <field name="name">sale.order.pivot.typography</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Сводка тиражей">
+                <field name="print_product" type="row"/>
+                <field name="print_format" type="row"/>
+                <field name="total_print_run" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- действие для сводки тиражей -->
+    <record id="action_sale_order_pivot" model="ir.actions.act_window">
+        <field name="name">Сводка тиражей</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">pivot,list,form</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_sale_order_pivot_typography')}),
+            (0, 0, {'view_mode': 'list'}),
+            (0, 0, {'view_mode': 'form'}),
+        ]"/>
+    </record>
+
+    <!-- пункт меню -->
+    <menuitem id="menu_sale_typography_pivot"
+              name="Сводка тиражей"
+              parent="sale.menu_sale_report"
+              action="action_sale_order_pivot"
+              sequence="20"/>
+</odoo>
